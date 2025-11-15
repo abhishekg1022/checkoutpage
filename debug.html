@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>create-order Debug</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>body{font-family:system-ui; padding:18px; background:#f6f7fb} pre{background:#fff;border-radius:8px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.06)}</style>
+</head>
+<body>
+  <h2>create-order Debug</h2>
+  <p>This page will run an <code>OPTIONS</code> preflight and a <code>POST</code> to <code>/create-order</code> and display status, headers and body.</p>
+  <button id="run">Run tests</button>
+  <h3>OPTIONS result</h3>
+  <pre id="opt">(not run)</pre>
+  <h3>POST result</h3>
+  <pre id="post">(not run)</pre>
+
+<script>
+async function showResponse(el, resp) {
+  const headers = {};
+  for (const pair of resp.headers.entries()) headers[pair[0]] = pair[1];
+  let txt = `Status: ${resp.status} ${resp.statusText}\n\nHeaders:\n${JSON.stringify(headers, null, 2)}\n\nBody:\n`;
+  try { txt += await resp.text(); } catch(e){ txt += '(no body)'; }
+  el.textContent = txt;
+}
+
+document.getElementById('run').addEventListener('click', async () => {
+  const optEl = document.getElementById('opt');
+  const postEl = document.getElementById('post');
+  optEl.textContent = 'Running...';
+  postEl.textContent = 'Waiting...';
+
+  try {
+    const opt = await fetch('/create-order', {
+      method: 'OPTIONS',
+      headers: {
+        'Origin': location.origin,
+        'Access-Control-Request-Method': 'POST'
+      }
+    });
+    await showResponse(optEl, opt);
+  } catch (e) {
+    optEl.textContent = 'OPTIONS fetch error: ' + e;
+  }
+
+  try {
+    const payload = {
+      order_id: 'debug-' + Date.now(),
+      order_amount: 1,
+      customer_details: { customer_name: 'Debug', customer_phone: '9999999999', customer_email: 'debug@example.com' }
+    };
+    const post = await fetch('/create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    await showResponse(postEl, post);
+  } catch (e) {
+    postEl.textContent = 'POST fetch error: ' + e;
+  }
+});
+</script>
+</body>
+</html>
